@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scale=no">
+    <title>NEUROQUIZ v5.0 | HYBRID ENGINE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #0ff0fc; --neon-pink: #fb2dde; --neon-purple: #7d17ff;
+            --neon-gold: #fffd81; --danger: #ff1a1a; --glass: rgba(10, 5, 25, 0.88);
+        }
+        @media (max-width: 250px) {
+            body { padding: 0px; }
+            .main-container { padding: 1.2rem; border-radius: 0px; max-width: 100% !important; height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+            .question-area { font-size: 1.1rem; }
+            .ans-btn { padding: 10px; font-size: 0.9rem; min-height: 0px; }
+        }
+        * { box-sizing: border-box; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        body { margin: 0; padding: 0px; min-height: 100vh; font-family: 'Rajdhani', sans-serif; background: #030308; color: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+
+        /* --- BACKGROUND --- */
+        .simulation-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: #020205; overflow: hidden; }
+        .grid-plane { position: absolute; width: 100%; height: 200%; top: -50%; left: -50%; background-image: linear-gradient(rgba(125, 23, 255, 0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(125, 23, 255, 0.15) 1px, transparent 1px); background-size: 50px 50px; transform: perspective(500px) rotateX(60deg); animation: gridMove 20s linear infinite; }
+        @keyframes gridMove { from { background-position: 0 0; } to { background-position: 0 500px; } }
+        .scanlines { position: absolute; width: 100%; height: 100%; background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%); background-size: 100% 4px; pointer-events: none; z-index: 10; }
+        .vignette { position: absolute; width: 100%; height: 100%; background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.8) 100%); pointer-events: none; }
+
+        /* --- UI UI --- */
+        .main-container { width: 100%; max-width: 350px; background: var(--glass); border: 1px solid rgba(125, 23, 255, 0.4); border-radius: 30px; padding: 2rem; box-shadow: 0 0 60px rgba(0,0,0,0.9), 0 0 30px rgba(125, 23, 255, 0.2); position: relative; backdrop-filter: blur(10px); z-index: 5; }
+        .exit-btn { position: absolute; top: 12px; right: 15px; background: rgba(255, 26, 26, 0.15); border: 1px solid var(--danger); color: var(--danger); padding: 5px 10px; border-radius: 6px; font-family: 'Orbitron'; font-size: 0.6rem; cursor: pointer; z-index: 100; }
+        .hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; font-family: 'Orbitron', sans-serif; }
+        .level-badge { background: linear-gradient(45deg, var(--neon-purple), var(--neon-pink)); padding: 5px 12px; border-radius: 50px; font-size: 0.7rem; box-shadow: 0 0 10px var(--neon-pink); }
+        .timer-container { width: 100%; height: 4px; background: rgba(255,255,255,0.05); margin: 15px 0; overflow: hidden; }
+        .timer-bar { width: 100%; height: 100%; background: var(--neon-cyan); box-shadow: 0 0 15px var(--neon-cyan); }
+
+        .ans-btn { width: 100%; padding: 14px; margin-bottom: 8px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: white; cursor: pointer; text-align: left; font-size: 1rem; font-family: 'Rajdhani'; }
+        .ans-btn.correct { border-color: #00ff88; background: rgba(0, 255, 136, 0.15); box-shadow: 0 0 15px rgba(0, 255, 136, 0.2); }
+        .ans-btn.wrong { border-color: var(--danger); background: rgba(255, 26, 26, 0.15); }
+
+        .back-btn { background: rgba(255, 255, 255, 0.1); border: 1px solid var(--neon-cyan); color: var(--neon-cyan); padding: 4px 10px; border-radius: 8px; font-family: 'Orbitron'; font-size: 0.65rem; cursor: pointer; margin-bottom: 10px; }
+        .fact-box { margin-top: 10px; padding: 10px; border-left: 3px solid var(--neon-gold); background: rgba(255, 253, 129, 0.05); color: var(--neon-gold); font-size: 0.85rem; display: none; }
+
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .btn-start { width: 100%; padding: 18px; border-radius: 12px; border: none; background: linear-gradient(90deg, var(--neon-purple), var(--neon-pink)); color: white; font-family: 'Orbitron'; font-weight: bold; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; }
+        .mode-container { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 1.5rem 0; }
+        .mode-box { padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; text-align: center; }
+        .mode-box.active { border-color: var(--neon-cyan); background: rgba(15, 240, 252, 0.1); }
+        .mode-box h3 { margin: 0; font-size: 0.8rem; color: var(--neon-gold); font-family: 'Orbitron'; }
+        .mode-box p { margin: 5px 0 0; font-size: 0.6rem; opacity: 0.6; }
+    </style>
+</head>
+<body>
+
+<div class="simulation-container">
+    <div class="grid-plane"></div>
+    <canvas id="particleCanvas"></canvas>
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+</div>
+
+<div class="main-container" id="gameFrame">
+    <button id="globalExitBtn" class="exit-btn" style="display:none;" onclick="game.exitToMenu()">EXIT MENU</button>
+
+    <div class="hud">
+        <div><span style="color:var(--neon-cyan); font-size: 0.6rem;">SCORE</span><br><span id="score">000</span></div>
+        <div class="level-badge" id="lvlBadge">LVL 001</div>
+        <div style="text-align:right"><span style="color:var(--neon-gold); font-size: 0.6rem;">BEST</span><br><span id="highScore">000</span></div>
+    </div>
+
+    <div id="streak" style="height: 20px; color: var(--neon-pink); font-weight: bold; text-align: center; font-size: 0.8rem; font-family:'Orbitron'"></div>
+
+    <!-- Start Screen -->
+    <div id="startScreen" class="screen active">
+        <h2 style="text-align:center; font-family:'Orbitron'; color:var(--neon-cyan); font-size: 1.2rem;">NEURAL INTERFACE v5.0</h2>
+        <div class="mode-container">
+            <div class="mode-box active" onclick="game.setMode('normal', this)"><h3>CAMPAIGN</h3><p>100 Level Sync</p></div>
+            <div class="mode-box" onclick="game.setMode('crash', this)"><h3>CRASH</h3><p>1 Error = End</p></div>
+            <div class="mode-box" onclick="game.setMode('overclock', this)"><h3>OVERCLOCK</h3><p>Static 5s Timer</p></div>
+            <div class="mode-box" onclick="game.setMode('zen', this)"><h3>ZEN</h3><p>No Timers</p></div>
+        </div>
+        <button class="btn-start" onclick="game.begin()">BOOT SYSTEM</button>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quizScreen" class="screen">
+        <div class="timer-container"><div class="timer-bar" id="timerBar"></div></div>
+        <div id="qProgress" style="font-size: 0.7rem; color: var(--neon-cyan); margin-bottom: 8px; font-family:'Orbitron'">QUERY: 1/10</div>
+        <div class="question-area" id="qText" style="font-size: 1.25rem; min-height: 4rem;">Loading...</div>
+        <div id="ansContainer"></div>
+        <div id="factBox" class="fact-box"></div>
+    </div>
+
+    <!-- Level Transition -->
+    <div id="transitionScreen" class="screen" style="text-align:center;">
+        <h1 style="font-family:'Orbitron'; color:var(--neon-gold); font-size: 1.5rem;">LEVEL SYNCED</h1>
+        <p id="lvlUpSub" style="color:var(--neon-cyan); font-size: 1.2rem;"></p>
+        <button class="btn-start" onclick="game.nextLevel()">ADVANCE PHASE</button>
+    </div>
+
+    <!-- End Screen -->
+    <div id="endScreen" class="screen" style="text-align:center;">
+        <h1 id="endTitle" style="font-family:'Orbitron';">CONNECTION LOST</h1>
+        <div style="font-size: 4rem; color: var(--neon-cyan); font-family:'Orbitron';" id="finalScore">0</div>
+        <p id="rankText" style="color: var(--neon-gold); font-family:'Orbitron'; font-weight: bold;"></p>
+        <button class="btn-start" onclick="location.reload()">RE-INITIALIZE</button>
+    </div>
+</div>
+
+<script>
+    // --- HYBRID QUESTION DATABASE ---
+    const ARCHIVES = [
+        {q: "What does 'WiFi' stand for?", a: ["Wireless Fidelity", "Wireless Fiber", "Wide Field", "Nothing"], c: 3, f: "It's a brand name, not an acronym."},
+        {q: "Which company created the Java language?", a: ["Microsoft", "Oracle", "Sun Microsystems", "IBM"], c: 2, f: "Java was originally called 'Oak'."},
+        {q: "Human body's largest organ?", a: ["Heart", "Skin", "Liver", "Brain"], c: 1, f: "Skin protects you from the environment."},
+        {q: "Capital of Japan?", a: ["Seoul", "Kyoto", "Tokyo", "Osaka"], c: 2, f: "Tokyo is the world's largest city."},
+        {q: "Part of computer known as the 'Brain'?", a: ["GPU", "CPU", "RAM", "BIOS"], c: 1, f: "The CPU executes instructions."},
+        {q: "Which element has symbol 'Au'?", a: ["Silver", "Iron", "Gold", "Copper"], c: 2, f: "Au comes from the Latin 'Aurum'."},
+        {q: "Rarest blood type?", a: ["O Negative", "A Positive", "AB Negative", "B Negative"], c: 2, f: "Found in less than 1% of the population."},
+        {q: "Speed of light (Vacuum)?", a: ["150,000 km/s", "299,792 km/s", "500,000 km/s", "1,000 km/s"], c: 1, f: "Light takes 8 mins to reach us from the Sun."},
+        {q: "Which word does NOT belong?", a: ["Apple", "Banana", "Carrot", "Grape"], c: 2, f: "Carrot is a root vegetable."},
+        {q: "How many months have 28 days?", a: ["1", "6", "12", "None"], c: 2, f: "Technically, all 12 do!"}
+    ];
+
+    const game = {
+        score: 0, lvl: 1, idx: 0, streak: 0,
+        mode: 'normal', timer: null,
+        pool: [], highScore: localStorage.getItem('neuro_v5') || 0,
+        history: [],
+
+        sfx: {
+            click: new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3'),
+            correct: new Audio('https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3'),
+            wrong: new Audio('https://assets.mixkit.co/active_storage/sfx/2955/2955-preview.mp3')
+        },
+
+        playSound(type) { this.sfx[type].currentTime = 0; this.sfx[type].play().catch(() => {}); },
+
+        setMode(m, el) {
+            this.playSound('click');
+            this.mode = m;
+            document.querySelectorAll('.mode-box').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+        },
+
+        // --- HYBRID GENERATOR ---
+        generateQuestion() {
+            const type = Math.floor(Math.random() * 3);
+            const diff = this.lvl;
+
+            if (type === 0) { // Math
+                const ops = diff < 5 ? ['+', '-'] : ['+', '-', '*'];
+                const op = ops[Math.floor(Math.random() * ops.length)];
+                let n1 = Math.floor(Math.random() * (10 + diff));
+                let n2 = Math.floor(Math.random() * (5 + diff / 2)) + 1;
+                const ans = eval(`${n1} ${op} ${n2}`);
+                const opts = this.shuffle([ans, ans + 2, ans - 3, ans + 5]);
+                return { q: `NEURAL CALC: ${n1} ${op} ${n2} = ?`, a: opts.map(String), c: opts.indexOf(ans), f: "Mathematical processing active." };
+            } else if (type === 1) { // Logic
+                const start = Math.floor(Math.random() * 20);
+                const step = Math.floor(Math.random() * 4) + 2;
+                const seq = [start, start + step, start + (step * 2), start + (step * 3)];
+                const ans = start + (step * 4);
+                const opts = this.shuffle([ans, ans + step, ans - step, ans + 1]);
+                return { q: `PATTERN: ${seq.join(', ')}, ?`, a: opts.map(String), c: opts.indexOf(ans), f: "Logic sequence identified." };
+            } else { // Brain Speed
+                const words = ["NEURON", "CYBER", "MATRIX", "SIGNAL", "CODE"];
+                const target = words[Math.floor(Math.random() * words.length)];
+                const ans = target.length;
+                const opts = this.shuffle([ans, ans + 1, ans - 1, ans + 2]);
+                return { q: `SPEED ANALYSIS: Length of '${target}'?`, a: opts.map(String), c: opts.indexOf(ans), f: "Rapid visual processing test." };
+            }
+        },
+
+        begin() {
+            this.playSound('click');
+            this.score = 0; this.lvl = 1; this.idx = 0; this.history = [];
+            this.setupLevel();
+            document.getElementById('highScore').innerText = this.highScore;
+            document.getElementById('globalExitBtn').style.display = 'block';
+            this.showScreen('quizScreen');
+            this.load();
+        },
+
+        setupLevel() {
+            this.pool = [];
+            this.idx = 0;
+            // 5 Archives + 5 Procedural
+            const arch = this.shuffle([...ARCHIVES]).slice(0, 5);
+            this.pool.push(...arch);
+            for(let i=0; i<5; i++) { this.pool.push(this.generateQuestion()); }
+            this.pool = this.shuffle(this.pool);
+        },
+
+        load() {
+            if (this.idx >= 10) return this.lvlUp();
+
+            document.getElementById('factBox').style.display = 'none';
+            const data = this.pool[this.idx];
+            document.getElementById('qProgress').innerText = `QUERY ${this.idx + 1}/10 | LVL ${this.lvl}`;
+            document.getElementById('qText').innerText = data.q;
+            document.getElementById('lvlBadge').innerText = `LVL ${String(this.lvl).padStart(3, '0')}`;
+
+            const container = document.getElementById('ansContainer');
+            container.innerHTML = '';
+
+            if(this.idx > 0) {
+                const back = document.createElement('button');
+                back.className = 'back-btn';
+                back.innerText = '« UNDO';
+                back.onclick = () => this.goBack();
+                container.appendChild(back);
+            }
+
+            data.a.forEach((opt, i) => {
+                const b = document.createElement('button');
+                b.className = 'ans-btn';
+                b.innerText = opt;
+                b.onclick = () => this.check(i, b);
+                container.appendChild(b);
+            });
+            this.startTimer();
+        },
+
+        goBack() {
+            if (this.idx > 0) {
+                this.playSound('click');
+                this.idx--;
+                this.score -= (this.history.pop() || 0);
+                this.updateStats(); this.load();
+            }
+        },
+
+        startTimer() {
+            clearInterval(this.timer);
+            if (this.mode === 'zen') return;
+            let time = Math.max(2, 16 - (this.lvl * 0.15));
+            if (this.mode === 'overclock') time = 5;
+            let left = time;
+            this.timer = setInterval(() => {
+                left -= 0.05;
+                document.getElementById('timerBar').style.width = (left/time*100) + '%';
+                if (left <= 0) { clearInterval(this.timer); this.check(-1, null); }
+            }, 50);
+        },
+
+        check(choice, btn) {
+            clearInterval(this.timer);
+            const data = this.pool[this.idx];
+            const btns = document.querySelectorAll('.ans-btn');
+            btns.forEach(b => b.disabled = true);
+
+            document.getElementById('factBox').innerHTML = `<strong>INTERCEPTED DATA:</strong> ${data.f}`;
+            document.getElementById('factBox').style.display = 'block';
+
+            let gained = 0;
+            if (choice === data.c) {
+                this.playSound('correct');
+                if (btn) btn.classList.add('correct');
+                gained = (10 * this.lvl) + (this.streak * 5);
+                this.score += gained;
+                this.streak++;
+            } else {
+                this.playSound('wrong');
+                if (btn) btn.classList.add('wrong');
+                btns[data.c].classList.add('correct');
+                this.streak = 0;
+                if (this.mode === 'crash') return setTimeout(() => this.over(true), 1500);
+            }
+
+            this.history.push(gained);
+            this.updateStats();
+            setTimeout(() => { this.idx++; this.load(); }, 3000);
+        },
+
+        updateStats() {
+            document.getElementById('score').innerText = this.score;
+            document.getElementById('streak').innerText = this.streak > 2 ? `🔥 COMBO X${this.streak}` : '';
+        },
+
+        lvlUp() {
+            if (this.lvl >= 100) return this.over();
+            this.showScreen('transitionScreen');
+            document.getElementById('lvlUpSub').innerText = `PHASE ${this.lvl} SYNCHRONIZED`;
+        },
+
+        nextLevel() {
+            this.playSound('click');
+            this.lvl++; this.idx = 0; this.setupLevel();
+            this.showScreen('quizScreen');
+            this.load();
+        },
+
+        over(crash = false) {
+            document.getElementById('globalExitBtn').style.display = 'none';
+            this.showScreen('endScreen');
+            document.getElementById('finalScore').innerText = this.score;
+            if(crash) document.getElementById('endTitle').innerText = "SYSTEM CRASH";
+            let r = this.lvl > 80 ? "NEURAL GOD" : this.lvl > 40 ? "TECHNOMANCER" : "CYBORG";
+            document.getElementById('rankText').innerText = `RANK: ${r}`;
+            if(this.score > this.highScore) localStorage.setItem('neuro_v5', this.score);
+        },
+
+        exitToMenu() { this.playSound('click'); clearInterval(this.timer); location.reload(); },
+        shuffle(a) { return a.sort(() => Math.random() - 0.5); },
+        showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+    };
+
+    // Particles
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+    let pts = [];
+    function res() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.onresize = res; res();
+    for(let i=0; i<50; i++) pts.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height, s:Math.random()*2, vx:(Math.random()-0.5)*0.5, vy:(Math.random()-0.5)*0.5});
+    function draw() { ctx.clearRect(0,0,canvas.width,canvas.height); ctx.fillStyle="rgba(15,240,252,0.3)"; pts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; if(p.x<0||p.x>canvas.width) p.vx*=-1; if(p.y<0||p.y>canvas.height) p.vy*=-1; ctx.beginPath(); ctx.arc(p.x,p.y,p.s,0,Math.PI*2); ctx.fill(); }); requestAnimationFrame(draw); }
+    draw();
+
+    window.onload = () => { document.getElementById('highScore').innerText = localStorage.getItem('neuro_v4') || 0; };
+</script>
+</body>
